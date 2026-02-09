@@ -1,4 +1,4 @@
-from flask import Flask, request
+from flask import Flask, request, render_template_string, redirect, url_for
 
 app = Flask(__name__)
 
@@ -14,7 +14,7 @@ def home():
 
 @app.route("/notes")
 def get_notes():   
-        return notes
+    return notes
 
 @app.route("/notes/<int:note_id>")
 def get_note(note_id):   
@@ -26,6 +26,8 @@ def get_note(note_id):
 @app.route("/notes", methods=["POST"])
 def add_note():
     data = request.json
+    if "title" not in data or "text" not in data:
+        return {"error: title and text required"}, 400 
     new_note = {
         "id": len(notes) + 1,
         "title": data["title"],
@@ -44,7 +46,7 @@ def delete_note(note_id):
     return {"error": "id not found"}, 404
 
 @app.route("/notes/<int:note_id>", methods=["PUT"])
-def put_note(note_id, tnote):
+def put_note(note_id):
     data = request.json
     for note in notes:
         if note["id"] == note_id:
@@ -63,14 +65,54 @@ def patch_note(note_id):
                     note[key] = data[key]
             return note, 200
     return {"error": "id not found"}, 404 
-    
-    new_note = {
-    "title": "Jupiter",
-    "text": "Has many moons"
-    }
-    note[note_id] = new_note
-    return note[note_id], 201
 
+@app.route("/new", methods=["GET"])
+def new_note_form():
+    html = """
+    <h1>New note</h1>
+    <form method="POST" action="/new">
+      <label>Title</label><br>
+      <input name="title" required><br><br>
+
+      <label>Text</label><br>
+      <textarea name="text" rows="4" cols="40" required></textarea><br><br>
+
+      <button type="submit">Add note</button>
+    </form>
+
+    <p><a href="/notes-view">Back to notes</a></p>
+    """
+    return render_template_string(html)
+
+
+@app.route("/new", methods=["POST"])
+def new_note_submit():
+    title = request.form.get("title", "").strip()
+    text = request.form.get("text", "").strip()
+
+    if not title or not text:
+        return "error: title and text required", 400
+
+    new_note = {
+        "id": len(notes) + 1,
+        "title": title,
+        "text": text,
+    }
+    notes.append(new_note)
+
+    return redirect(url_for("notes_view"))
+
+@app.route("/notes-view", methods=["GET"])
+def notes_view():
+    items = "".join(f"<li>#{n['id']} <b>{n['title']}</b> — {n['text']}</li>" for n in notes)
+    html = f"""
+    <h1>Astro Notes</h1>
+    <p><a href="/new">+ Add new note</a></p>
+    <ul>
+      {items}
+    </ul>
+    """
+    return render_template_string(html)
 
 
 if __name__ == "__main__":
