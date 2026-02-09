@@ -27,9 +27,9 @@ def get_note(note_id):
 def add_note():
     data = request.json
     if "title" not in data or "text" not in data:
-        return {"error: title and text required"}, 400 
+        return {"error": "title and text required"}, 400 
     new_note = {
-        "id": len(notes) + 1,
+        "id": max([n["id"] for n in notes], default=0) + 1,
         "title": data["title"],
         "text": data["text"],
     }
@@ -53,7 +53,7 @@ def put_note(note_id):
             note["title"] = data["title"]
             note["text"] = data["text"]
             return note, 200
-    return {"error": "id_note_found"}, 404 
+    return {"error": "id_not_found"}, 404 
             
 @app.route("/notes/<int:note_id>", methods=["PATCH"])
 def patch_note(note_id):
@@ -94,7 +94,7 @@ def new_note_submit():
         return "error: title and text required", 400
 
     new_note = {
-        "id": len(notes) + 1,
+        "id": max([n["id"] for n in notes], default=0) + 1,
         "title": title,
         "text": text,
     }
